@@ -2,374 +2,572 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>粒子圣诞树 🎄</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>圣诞树</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { height:100%; overflow:hidden; background:#04050c;
-    font-family:"PingFang SC","Microsoft YaHei",sans-serif; touch-action:none; }
-  #c { position:fixed; inset:0; display:block; width:100%; height:100%; }
-  .greet { position:fixed; left:0; right:0; top:5%; text-align:center; z-index:3;
-    pointer-events:none; color:#fff; }
-  .greet h1 { font-size:clamp(24px,6.5vw,42px); letter-spacing:4px;
-    background:linear-gradient(90deg,#ffd76e,#ff8f6b,#ffd76e);
-    -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .greet p { margin-top:6px; font-size:clamp(12px,3.4vw,15px); color:#cfe8ff; letter-spacing:2px; }
-  .bar { position:fixed; left:0; right:0; bottom:calc(14px + env(safe-area-inset-bottom));
-    display:flex; gap:10px; justify-content:center; z-index:4; flex-wrap:wrap; padding:0 12px; }
-  .bar button { border:none; border-radius:30px; padding:10px 20px; font-size:14px; cursor:pointer;
-    background:rgba(255,255,255,.12); color:#ffd76e; border:1px solid rgba(255,215,110,.5);
-    backdrop-filter:blur(6px); transition:transform .15s; }
-  .bar button:active { transform:scale(.93); }
-  .hint { position:fixed; left:0; right:0; bottom:calc(62px + env(safe-area-inset-bottom));
-    text-align:center; font-size:12px; color:rgba(255,255,255,.45); z-index:3; pointer-events:none; }
-  .toast { position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.85);
-    background:rgba(10,14,30,.94); color:#ffd76e; padding:18px 26px; border-radius:16px;
-    font-size:16px; line-height:1.8; z-index:9; opacity:0; pointer-events:none;
-    transition:.3s; text-align:center; max-width:84vw; border:1px solid rgba(255,215,110,.4); }
-  .toast.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
-  /* 雪（DOM 层） */
-  .snow { position:fixed; top:-5vh; color:#fff; pointer-events:none; z-index:2;
-    animation:fall linear infinite; text-shadow:0 0 6px rgba(255,255,255,.8); }
-  @keyframes fall { to { transform:translateY(112vh); } }
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#0b0616;
+  touch-action:none;
+  user-select:none;-webkit-user-select:none;
+}
+#scene{position:fixed;inset:0;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 45%,#2a1245 0%,#150a28 55%,#0b0616 100%)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;
+  touch-action:none;transition:filter .5s}
+body.focused #gl{filter:blur(6px) brightness(.85)}
+
+#dim{position:absolute;inset:0;background:rgba(4,2,10,.62);opacity:0;
+  transition:opacity .5s;pointer-events:none;z-index:4}
+body.focused #dim{opacity:1}
+
+#giftSlot{position:absolute;bottom:6vh;left:50%;transform:translateX(-50%);z-index:6}
+#gift{
+  position:relative;
+  width:clamp(102px,27vw,152px);
+  aspect-ratio:1.15/1;
+  cursor:pointer;touch-action:none;
+  will-change:transform;
+  transition:transform .55s cubic-bezier(.22,1,.36,1);
+  filter:drop-shadow(0 10px 16px rgba(0,0,0,.5));
+}
+#gift.dragging{transition:none}
+#giftInner{position:absolute;inset:0;animation:idlePulse 1.9s ease-in-out infinite}
+@keyframes idlePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+body.focused #giftInner{animation:bobHint 1.5s ease-in-out 3}
+@keyframes bobHint{0%,100%{transform:translateY(0)}50%{transform:translateY(10px)}}
+
+.face{position:absolute;inset:0;border-radius:7px;overflow:hidden;
+  background:
+    repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(0deg,rgba(0,0,0,.03) 0 1px,transparent 1px 3px),
+    linear-gradient(160deg,#fbf8f2 0%,#f4efe6 55%,#eae3d6 100%);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.07),inset 0 -8px 14px rgba(0,0,0,.07);
+  container-type:size}
+.face::after{content:"";position:absolute;left:0;right:0;top:27%;height:2px;
+  background:linear-gradient(90deg,rgba(0,0,0,.02),rgba(0,0,0,.1),rgba(0,0,0,.02))}
+
+.rh,.rv{position:absolute;background:
+  linear-gradient(180deg,#ef3450 0%,#d01a34 45%,#b3122a 55%,#e02a44 100%);
+  overflow:hidden;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.rh{left:-1%;right:-1%;top:50%;transform:translateY(-50%);height:23%}
+.rv{top:-1%;bottom:-1%;left:50%;transform:translateX(-50%);width:23%}
+.rtext{font-family:Georgia,"Times New Roman",serif;font-weight:700;color:#fff;
+  white-space:nowrap;letter-spacing:.6px;opacity:.96;
+  font-size:clamp(7px,1.7vw,11px)}
+.rv .rtext{writing-mode:vertical-rl}
+@supports (font-size:1cqw){ .rtext{font-size:clamp(7px,6cqw,13px)} }
+
+.bow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:66%;z-index:3;filter:drop-shadow(0 3px 5px rgba(0,0,0,.35))}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div class="greet">
-  <h1>Merry Christmas</h1>
-  <p>粒子圣诞树 · 手机也能转 🎄</p>
+<div id="scene">
+  <canvas id="gl"></canvas>
+  <div id="dim"></div>
+
+  <div id="giftSlot">
+    <div id="gift">
+      <div id="giftInner">
+        <div class="face"></div>
+        <div class="rh"><span class="rtext">Crystal Jewelry · Crystal Jewelry · Crystal Jewelry · Crystal Jewelry · Crystal Jewelry · Crystal Jewelry · </span></div>
+        <div class="rv"><span class="rtext">Crystal Jewelry · Crystal Jewelry · Crystal Jewelry · Crystal Jewelry · Crystal Jewelry · </span></div>
+        <svg class="bow" viewBox="0 0 120 84" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="satin" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f0455e"/>
+              <stop offset=".5" stop-color="#d01a34"/>
+              <stop offset="1" stop-color="#9d0f26"/>
+            </linearGradient>
+            <linearGradient id="satin2" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#e83a55"/>
+              <stop offset="1" stop-color="#b3122a"/>
+            </linearGradient>
+          </defs>
+          <path d="M57 44 L34 80 L48 73 L55 82 Z" fill="url(#satin2)"/>
+          <path d="M63 44 L86 80 L72 73 L65 82 Z" fill="url(#satin2)"/>
+          <path d="M58 41 C34 14 6 18 11 40 C15 58 42 56 58 41 Z" fill="url(#satin)"/>
+          <path d="M62 41 C86 14 114 18 109 40 C105 58 78 56 62 41 Z" fill="url(#satin)"/>
+          <path d="M50 38 C34 24 20 26 20 36" stroke="rgba(255,255,255,.45)" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M70 38 C86 24 100 26 100 36" stroke="rgba(255,255,255,.45)" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <ellipse cx="60" cy="43" rx="11" ry="9" fill="url(#satin2)"/>
+          <ellipse cx="60" cy="41" rx="7" ry="4.5" fill="rgba(255,255,255,.18)"/>
+        </svg>
+      </div>
+    </div>
+  </div>
 </div>
-<div class="hint">拖动旋转 · 点树换彩灯 · 双指缩放</div>
-<div class="bar">
-  <button id="btnSnow">❄️ 下雪</button>
-  <button id="btnGift">🎁 拆礼物</button>
-  <button id="btnSpin">⏸ 暂停自转</button>
-</div>
-<div class="toast" id="toast"></div>
 
 <script>
-"use strict";
-const $ = s => document.querySelector(s);
-const toast = (t, ms=2000) => { const el=$('#toast'); el.innerHTML=t; el.classList.add('show');
-  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'), ms); };
+/* ================= WebGL 粒子发光树（粉紫贺卡风） ================= */
+const cv=document.getElementById('gl');
+const gl=cv.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+cv.addEventListener('webglcontextlost',e=>e.preventDefault());
 
-// ================= WebGL =================
-const cv = $('#c');
-const gl = cv.getContext('webgl', {antialias:false, alpha:false, preserveDrawingBuffer:false});
-if(!gl){ document.body.innerHTML='<p style="color:#fff;padding:40px;text-align:center">你的浏览器不支持 WebGL</p>'; throw 0; }
-
-const MOBILE = (navigator.maxTouchPoints>0 && Math.min(innerWidth,innerHeight)<820);
-const MOBILE_N = MOBILE;
-
-// ---- 着色器 ----
-function sh(type, src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(s); return s; }
-function prog(vs, fs){ const p=gl.createProgram();
-  gl.attachShader(p, sh(gl.VERTEX_SHADER,vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER,fs));
+function sh(type,src){
+  const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s),src);
+  return s;
+}
+function prog(vs,fs){
+  const p=gl.createProgram();
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));
   gl.linkProgram(p);
-  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw gl.getProgramInfoLog(p); return p; }
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(p));
+  return p;
+}
 
-const POINT_VS = `
-attribute vec3 aPos; attribute vec3 aColor; attribute vec3 aInfo; attribute float aSize;
-uniform float uRotY,uRotX,uZoom,uTime,uMode,uBurst,uHalo,uGlow,uPointScale,uK,uInvA;
-varying vec3 vColor;
+const VS_PART=`
+attribute vec3 aPos; attribute vec3 aScat; attribute vec3 aColor;
+attribute float aSize; attribute float aType; attribute float aPhase; attribute float aRand;
+uniform float uRotX,uRotY,uZoom,uTime,uGather,uHalo,uPointScale,uK,uAspect,uCY;
+uniform int uLightMode;
+varying vec3 vColor; varying float vGlow;
 void main(){
-  float cy=cos(uRotY), sy=sin(uRotY);
-  vec3 p=vec3(aPos.x*cy-aPos.z*sy, aPos.y, aPos.x*sy+aPos.z*cy);
-  float cx=cos(uRotX), sx=sin(uRotX);
-  p=vec3(p.x, p.y*cx-p.z*sx, p.y*sx+p.z*cx);
-  float d=3.2;
-  float persp=d/(d+p.z);
-  float y=(0.36-p.y)*persp*uZoom*uK;
-  float x=p.x*persp*uZoom*uK*uInvA;
-  gl_Position=vec4(x,y,0.0,1.0);
-  float type=aInfo.x, phase=aInfo.y, tw=aInfo.z;
-  vec3 col=aColor; float bright=1.0;
-  if(type<0.5){ bright=0.7+0.3*sin(uTime*1.5+phase); }
-  else if(type<1.5){
-    if(uMode>0.5&&uMode<1.5) col=vec3(1.0,0.76,0.25);
-    else if(uMode>1.5&&uMode<2.5) col=vec3(1.0,0.17,0.12);
-    else if(uMode>2.5){ float h=fract(phase*0.159155+uTime*0.06);
-      col=0.5+0.5*cos(6.2832*(h+vec3(0.0,0.33,0.67))); }
-    bright=0.45+0.55*sin(uTime*tw*3.0+phase);
-    bright=max(bright,0.15);
-    bright*=1.0+uBurst*1.8;
-  } else if(type<2.5){ bright=(0.65+0.35*sin(uTime*3.0+phase))*0.55; bright*=1.0+uBurst*1.2; }
-  vColor=col*bright*uGlow;
-  gl_PointSize=clamp(aSize*uHalo*uPointScale*persp*uZoom, 1.0, 64.0);
-}`;
-
-const POINT_FS = `
-precision mediump float;
-varying vec3 vColor;
-void main(){
-  vec2 d=gl_PointCoord-0.5;
-  float r=length(d)*2.0;
-  if(r>1.0) discard;
-  float a=exp(-r*r*3.5)*(1.0-r*0.3)*0.011;
-  gl_FragColor=vec4(vColor*a, 1.0);
-}`;
-
-const QUAD_VS = `
-attribute vec2 aP; varying vec2 vUv;
-void main(){ vUv=aP*0.5+0.5; gl_Position=vec4(aP,0.0,1.0); }`;
-
-const QUAD_FS = `
-precision mediump float;
-varying vec2 vUv;
-uniform sampler2D uTex0; uniform sampler2D uTex1;
-uniform float uMode; uniform vec2 uDir; uniform vec2 uTexel;
-void main(){
-  if(uMode<0.5){                       // 夜空渐变背景
-    vec3 top=vec3(0.012,0.016,0.05), bot=vec3(0.03,0.07,0.12);
-    gl_FragColor=vec4(mix(top,bot,vUv.y),1.0);
-  } else if(uMode<1.5){                // 高斯模糊（可分离两遍）
-    float w[5]; w[0]=0.227; w[1]=0.194; w[2]=0.121; w[3]=0.054; w[4]=0.018;
-    vec3 s=texture2D(uTex0,vUv).rgb*w[0];
-    for(int i=1;i<5;i++){
-      vec2 o=uDir*uTexel*float(i)*1.5;
-      s+=texture2D(uTex0,vUv+o).rgb*w[i];
-      s+=texture2D(uTex0,vUv-o).rgb*w[i];
+  bool heart=(aType>1.5&&aType<2.5);
+  vec3 target=aPos;
+  if(heart) target=vec3(aPos.x,1.26+aPos.y,0.0);
+  float t=clamp((uGather-aRand*0.55)/1.15,0.0,1.0);
+  float g=1.0-pow(1.0-t,3.0);
+  vec3 p=mix(aScat,target,g);
+  if(!heart){
+    float cy=cos(uRotY),sy=sin(uRotY);
+    p=vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy);
+    float cx=cos(uRotX),sx=sin(uRotX);
+    p=vec3(p.x,p.y*cx-p.z*sx,p.y*sx+p.z*cx);
+  }
+  if(aType>3.5){
+    p.x+=sin(uTime*0.25+aPhase*6.2831)*0.05*g;
+    p.y+=sin(uTime*0.17+aPhase*4.0)*0.045*g;
+    p.z+=cos(uTime*0.21+aPhase*5.0)*0.05*g;
+  }
+  float persp=3.2/(3.2+p.z);
+  gl_Position=vec4(p.x*persp*uZoom*uK/uAspect,(p.y-uCY)*persp*uZoom*uK,0.0,1.0);
+  gl_PointSize=clamp(aSize*uHalo*uPointScale*persp*uZoom,1.0,64.0);
+  float bright=1.0; vec3 col=aColor;
+  if(aType>0.5&&aType<1.5){
+    bright=0.45+0.55*sin(uTime*aPhase*3.0+aRand*6.2831);
+    if(uLightMode==1) col=mix(vec3(1.0,0.78,0.35),vec3(1.0,0.93,0.75),step(0.5,aRand));
+    else if(uLightMode==2){
+      float m=floor(aRand*4.0);
+      if(m<1.0) col=vec3(1.0,0.5,0.85);
+      else if(m<2.0) col=vec3(1.0,0.82,0.4);
+      else if(m<3.0) col=vec3(0.55,0.85,1.0);
+      else col=vec3(0.6,1.0,0.8);
     }
-    gl_FragColor=vec4(s,1.0);
-  } else {                             // 合成：场景 + 光晕(Bloom)
-    vec3 sc=texture2D(uTex0,vUv).rgb;
-    vec3 bl=texture2D(uTex1,vUv).rgb;
-    vec3 c=sc+bl*1.1;
-    c=1.0-exp(-c*1.6);               // 色调映射防过曝
+    else col=mix(vec3(1.0,0.55,0.85),vec3(1.0,0.95,0.98),step(0.62,aRand));
+    bright*=smoothstep(0.0,0.5,g);
+  } else if(heart){
+    bright=(1.15+0.35*sin(uTime*2.2))*smoothstep(0.2,0.8,g);
+  } else {
+    bright*=smoothstep(0.0,0.4,g);
+  }
+  vColor=col; vGlow=bright;
+}`;
+
+const FS_PART=`
+precision mediump float;
+varying vec3 vColor; varying float vGlow;
+uniform float uGlow,uAlphaK;
+void main(){
+  float r=length(gl_PointCoord-0.5)*2.0;
+  if(r>1.0) discard;
+  float a=exp(-r*r*3.5)*(1.0-r*0.3);
+  gl_FragColor=vec4(vColor*(a*vGlow*uGlow*uAlphaK),1.0);
+}`;
+
+const VS_QUAD=`
+attribute vec2 aQuad; varying vec2 vUV;
+void main(){ vUV=aQuad*0.5+0.5; gl_Position=vec4(aQuad,0.0,1.0); }`;
+
+const FS_QUAD=`
+precision highp float;
+varying vec2 vUV;
+uniform int uMode;
+uniform sampler2D uTex; uniform sampler2D uTexB;
+uniform vec2 uDir;
+uniform float uTime,uAspect,uExposure;
+float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+void main(){
+  if(uMode==0){
+    vec3 top=vec3(0.155,0.07,0.27);
+    vec3 bot=vec3(0.02,0.01,0.05);
+    vec3 c=mix(bot,top,smoothstep(0.0,1.0,vUV.y));
+    vec2 d=(vUV-vec2(0.5,0.52))*vec2(uAspect,1.0);
+    c+=vec3(0.17,0.06,0.24)*exp(-dot(d,d)*4.5);
+    vec2 g=vUV*vec2(uAspect,1.0)*55.0;
+    vec2 id=floor(g); vec2 f=fract(g);
+    float rnd=h21(id);
+    if(rnd>0.90){
+      vec2 sp=vec2(h21(id+7.1),h21(id+3.7));
+      float dist=length(f-sp);
+      float tw=0.55+0.45*sin(uTime*(1.0+rnd*3.0)+rnd*40.0);
+      float s=smoothstep(0.16,0.0,dist)*tw;
+      c+=vec3(0.9,0.85,1.0)*s*(rnd>0.985?1.6:0.75);
+    }
+    gl_FragColor=vec4(c,1.0);
+  } else if(uMode==1){
+    vec2 st=vUV;
+    vec2 o=uDir;
+    vec4 sum=texture2D(uTex,st)*0.227027;
+    sum+=texture2D(uTex,st+o)*0.1945946;
+    sum+=texture2D(uTex,st-o)*0.1945946;
+    sum+=texture2D(uTex,st+o*2.0)*0.1216216;
+    sum+=texture2D(uTex,st-o*2.0)*0.1216216;
+    sum+=texture2D(uTex,st+o*3.0)*0.054054;
+    sum+=texture2D(uTex,st-o*3.0)*0.054054;
+    sum+=texture2D(uTex,st+o*4.0)*0.016216;
+    sum+=texture2D(uTex,st-o*4.0)*0.016216;
+    gl_FragColor=sum;
+  } else {
+    vec3 s=texture2D(uTex,vUV).rgb;
+    vec3 b=texture2D(uTexB,vUV).rgb;
+    vec3 c=s+b*1.1;
+    c=vec3(1.0)-exp(-c*uExposure);
     gl_FragColor=vec4(c,1.0);
   }
 }`;
 
-const pPoint = prog(POINT_VS, POINT_FS);
-const pQuad  = prog(QUAD_VS, QUAD_FS);
-
-const U = {};
-['uRotY','uRotX','uZoom','uTime','uMode','uBurst','uHalo','uGlow','uPointScale','uK','uInvA']
-  .forEach(n=>U[n]=gl.getUniformLocation(pPoint,n));
-const Q = {};
-['uTex0','uTex1','uMode','uDir','uTexel'].forEach(n=>Q[n]=gl.getUniformLocation(pQuad,n));
-
-// ---- 几何 ----
-function hsl2rgb(h,s,l){ h/=360; const f=(p,q,t)=>{ if(t<0)t+=1; if(t>1)t-=1;
-  if(t<1/6)return p+(q-p)*6*t; if(t<1/2)return q; if(t<2/3)return p+(q-p)*(2/3-t)*6; return p; };
-  const q=l<0.5?l*(1+s):l+s-l*s, p=2*l-q;
-  return [f(p,q,h+1/3),f(p,q,h),f(p,q,h-1/3)]; }
-const rnd=(a,b)=>a+Math.random()*(b-a);
-
-const posA=[], colA=[], infoA=[], sizA=[];
-function push(x,y,z,c,type,phase,tw,size){
-  posA.push(x,y,z); colA.push(c[0],c[1],c[2]); infoA.push(type,phase,tw); sizA.push(size);
+/* ---------- 粒子布点 ---------- */
+const isMobile=navigator.maxTouchPoints>0&&Math.min(innerWidth,innerHeight)<820;
+const TOT=isMobile?42000:70000;
+const N_HEART=900,N_TRUNK=1200,N_DUST=isMobile?2000:3400;
+const N_LIGHT=Math.round(TOT*0.14);
+const N_CANOPY=TOT-N_HEART-N_TRUNK-N_DUST-N_LIGHT;
+const STRIDE=13;
+const data=new Float32Array(TOT*STRIDE);
+let idx=0;
+function put(px,py,pz,cx,cy,cz,r,g,b,size,type,phase,rnd){
+  const o=idx*STRIDE;
+  data[o]=px;data[o+1]=py;data[o+2]=pz;
+  data[o+3]=cx;data[o+4]=cy;data[o+5]=cz;
+  data[o+6]=r;data[o+7]=g;data[o+8]=b;
+  data[o+9]=size;data[o+10]=type;data[o+11]=phase;data[o+12]=rnd;
+  idx++;
 }
-(function build(){
-  // 三层树冠（黄金角螺旋壳，蓬松）
-  const tierH=[0.30,0.27,0.24], tierR=[0.30,0.46,0.62];
-  const N = MOBILE_N ? 42000 : 70000;
-  const LIGHT_P = 0.14;
-  const lightCols=[[1,.15,.10],[1,.75,.18],[.25,.45,1],[.75,.25,1],[1,.9,.55]];
-  for(let i=0;i<N;i++){
-    const t=i/N, total=0.81;
-    let rem=t*total, tier=0, lt=0;
-    for(let k=0;k<3;k++){ if(rem<=tierH[k]){ tier=k; lt=rem/tierH[k]; break; } rem-=tierH[k]; }
-    const y=-0.10+t*total;
-    const r=(0.06+tierR[tier]*lt)*(0.92+Math.random()*0.16);
-    let rr=r*(0.85+Math.random()*0.15);
-    if(Math.random()<0.22) rr*=rnd(0.3,0.9);            // 少量内部点，更蓬松
-    const a=i*2.39996+Math.random()*0.15;
-    const light=Math.random()<LIGHT_P;
-    if(light){
-      push(Math.cos(a)*rr,y,Math.sin(a)*rr,
-        lightCols[Math.floor(Math.random()*lightCols.length)],
-        1, Math.random()*6.283, rnd(0.7,1.8), rnd(0.0055,0.0080));
-    } else {
-      const c=hsl2rgb(rnd(118,145), rnd(.65,.9), rnd(.24,.40));
-      push(Math.cos(a)*rr,y,Math.sin(a)*rr,c,0,Math.random()*6.283,1,rnd(0.0018,0.0032));
+function scat(){
+  const th=Math.random()*6.2832,ph=Math.acos(2*Math.random()-1),r=2.2+Math.random()*2.2;
+  return [r*Math.sin(ph)*Math.cos(th),r*Math.cos(ph),r*Math.sin(ph)*Math.sin(th)];
+}
+function canopyCol(y){
+  const t=Math.min(1,Math.max(0,(y+1.05)/2.0));
+  if(t<0.5){const k=t/0.5;return [0.42+0.50*k,0.16+0.16*k,0.72];}
+  const k=(t-0.5)/0.5;return [0.92+0.08*k,0.32+0.40*k,0.72+0.18*k];
+}
+/* 三层树冠（锥形层，黄金角螺旋） */
+const tiers=[
+  {y0:-1.05,y1:-0.30,rb:0.66,rt:0.30},
+  {y0:-0.34,y1: 0.28,rb:0.47,rt:0.21},
+  {y0: 0.24,y1: 0.95,rb:0.33,rt:0.05}
+];
+let lightBudget=N_LIGHT;
+for(let ti=0;ti<3;ti++){
+  const T=tiers[ti],cnt=Math.round(N_CANOPY/3);
+  for(let i=0;i<cnt;i++){
+    const u=i/cnt;
+    const u2=Math.min(1,Math.max(0,u+(Math.random()-0.5)*0.03));
+    const theta=i*2.39996;
+    let rr=(T.rt+(T.rb-T.rt)*u2)*(0.85+0.15*Math.random());
+    if(Math.random()<0.22) rr*=0.3+0.6*Math.random();
+    const y=T.y1+(T.y0-T.y1)*u2+(Math.random()-0.5)*0.03;
+    const x=rr*Math.cos(theta),z=rr*Math.sin(theta);
+    const s=scat();
+    const rnd=Math.random();
+    const isLight=lightBudget>0&&Math.random()<N_LIGHT/N_CANOPY;
+    if(isLight){
+      lightBudget--;
+      put(x,y,z,s[0],s[1],s[2],1,1,1,0.0030+0.0016*Math.random(),1,0.5+1.2*Math.random(),rnd);
+    }else{
+      let c=canopyCol(y);
+      const b=0.75+0.5*Math.random();
+      let r=c[0]*b,g=c[1]*b,bl=c[2]*b;
+      if(Math.random()<0.04){r=g=bl=1.0;}
+      put(x,y,z,s[0],s[1],s[2],r,g,bl,0.0018+0.0014*Math.random(),0,0,rnd);
     }
   }
-  // 顶部星星
-  for(let i=0;i<2600;i++){
-    const a=Math.random()*6.283, b=Math.acos(rnd(-1,1)), rr=Math.pow(Math.random(),.5)*0.095;
-    push(Math.sin(b)*Math.cos(a)*rr, -0.145+Math.cos(b)*rr*0.8, Math.sin(b)*Math.sin(a)*rr,
-      [1, rnd(.62,.75), rnd(.08,.20)], 2, Math.random()*6.283, rnd(.8,2), rnd(0.0032,0.0055));
+}
+/* 顶部爱心（始终面向镜头） */
+const HS=0.28;
+for(let i=0;i<N_HEART;i++){
+  const t=Math.random()*6.2832;
+  let hx=Math.pow(Math.sin(t),3)*HS;
+  let hy=((13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/17)*HS;
+  if(Math.random()<0.30){
+    const k=0.55+0.4*Math.random();
+    hx=0+(hx-0)*k; hy=-0.09*HS+(hy+0.09*HS)*k;
   }
-  // 树干
-  for(let i=0;i<3200;i++){
-    const a=Math.random()*6.283, rr=Math.sqrt(Math.random())*0.075;
-    push(Math.cos(a)*rr, rnd(0.74,0.92), Math.sin(a)*rr,
-      [rnd(.32,.45), rnd(.18,.26), rnd(.08,.14)], 3, 0, 1, rnd(0.0025,0.0042));
-  }
-})();
+  hx+=(Math.random()-0.5)*0.015; hy+=(Math.random()-0.5)*0.015;
+  const s=scat();const rnd=Math.random();
+  const white=Math.random()<0.22;
+  put(hx,hy,0,s[0],s[1],s[2],1,white?0.92:0.62,white?0.96:0.86,0.0030+0.0014*Math.random(),2,0,rnd);
+}
+/* 树干 */
+for(let i=0;i<N_TRUNK;i++){
+  const rr=Math.sqrt(Math.random())*0.09,th=Math.random()*6.2832;
+  const y=-1.28+Math.random()*0.26;
+  const s=scat();const rnd=Math.random();
+  put(rr*Math.cos(th),y,rr*Math.sin(th),s[0],s[1],s[2],0.30,0.15,0.24,0.0022+0.0010*Math.random(),3,0,rnd);
+}
+/* 环绕光尘 */
+for(let i=0;i<N_DUST;i++){
+  const rr=Math.sqrt(Math.random())*0.75,th=Math.random()*6.2832;
+  const y=-1.05+Math.random()*2.0;
+  const s=scat();const rnd=Math.random();
+  put(rr*Math.cos(th),y,rr*Math.sin(th),s[0],s[1],s[2],0.36,0.27,0.45,0.0014+0.0012*Math.random(),4,Math.random(),rnd);
+}
 
-function mkBuf(arr){ const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW); return b; }
-const bPos=mkBuf(posA), bCol=mkBuf(colA), bInfo=mkBuf(infoA), bSiz=mkBuf(sizA);
-const N = sizA.length;
+/* ---------- 渲染管线 ---------- */
+const partProg=prog(VS_PART,FS_PART);
+const quadProg=prog(VS_QUAD,FS_QUAD);
+const pLoc={
+  aPos:gl.getAttribLocation(partProg,'aPos'),
+  aScat:gl.getAttribLocation(partProg,'aScat'),
+  aColor:gl.getAttribLocation(partProg,'aColor'),
+  aSize:gl.getAttribLocation(partProg,'aSize'),
+  aType:gl.getAttribLocation(partProg,'aType'),
+  aPhase:gl.getAttribLocation(partProg,'aPhase'),
+  aRand:gl.getAttribLocation(partProg,'aRand')
+};
+const pUni={};
+['uRotX','uRotY','uZoom','uTime','uGather','uHalo','uPointScale','uK','uAspect','uCY','uLightMode','uGlow','uAlphaK']
+  .forEach(n=>pUni[n]=gl.getUniformLocation(partProg,n));
+const qLoc={aQuad:gl.getAttribLocation(quadProg,'aQuad')};
+const qUni={};
+['uMode','uTex','uTexB','uDir','uTime','uAspect','uExposure']
+  .forEach(n=>qUni[n]=gl.getUniformLocation(quadProg,n));
 
-// 全屏四边形
-const bQuad=gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER,bQuad);
-gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1, 3,-1, -1,3]),gl.STATIC_DRAW);
+const pBuf=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,pBuf);
+gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+const qBuf=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,qBuf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
 
-// ---- 帧缓冲 ----
-let sceneFB=null, sceneTex=null, blurA=null, blurB=null, fboA=null, fboB=null;
-let BW=0, BH=0;
-function mkTex(w,h){ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+function makeTarget(w,h){
+  const tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE); return t; }
-function mkFB(t){ const f=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,f);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0); return f; }
-
-let W=0,H=0,DPR=Math.min(window.devicePixelRatio||1, MOBILE?1.75:2);
-let K=1.6, pointScale=1;
-function resize(){
-  W=innerWidth; H=innerHeight;
-  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
-  const aspect=W/H;
-  K=Math.min(1.79, 1.5*aspect);                 // 保证树不超宽
-  pointScale=K*cv.height;                       // 世界单位→像素
-  [sceneTex,sceneTex&&sceneFB,blurA,blurB,fboA,fboB].forEach(x=>{});
-  if(sceneTex){ gl.deleteTexture(sceneTex); gl.deleteFramebuffer(sceneFB);
-    gl.deleteTexture(blurA); gl.deleteTexture(blurB);
-    gl.deleteFramebuffer(fboA); gl.deleteFramebuffer(fboB); }
-  sceneTex=mkTex(cv.width,cv.height); sceneFB=mkFB(sceneTex);
-  BW=Math.max(2,cv.width>>1); BH=Math.max(2,cv.height>>1);
-  blurA=mkTex(BW,BH); fboA=mkFB(blurA);
-  blurB=mkTex(BW,BH); fboB=mkFB(blurB);
-}
-addEventListener('resize',resize); resize();
-
-// ---- 交互 ----
-let rotY=0.5, rotX=-0.10, zoom=1, autoSpin=true;
-let lightMode=0, burst=0;
-const pointers=new Map(); let pinch0=0, moved=0, lastX=0, lastY=0;
-
-cv.addEventListener('pointerdown',e=>{
-  pointers.set(e.pointerId,[e.clientX,e.clientY]);
-  if(pointers.size===1){ moved=0; lastX=e.clientX; lastY=e.clientY; }
-  try{ cv.setPointerCapture(e.pointerId); }catch(_){}
-});
-cv.addEventListener('pointermove',e=>{
-  if(!pointers.has(e.pointerId))return;
-  pointers.set(e.pointerId,[e.clientX,e.clientY]);
-  if(pointers.size>=2){
-    const v=[...pointers.values()];
-    const d=Math.hypot(v[0][0]-v[1][0], v[0][1]-v[1][1]);
-    if(pinch0) zoom=Math.max(0.5,Math.min(3.0, zoom*d/pinch0));
-    pinch0=d; moved+=10;
-  } else {
-    const dx=e.clientX-lastX, dy=e.clientY-lastY;
-    moved+=Math.abs(dx)+Math.abs(dy);
-    rotY+=dx*0.008; rotX=Math.max(-0.7,Math.min(0.5, rotX+dy*0.006));
-    lastX=e.clientX; lastY=e.clientY;
-  }
-});
-function endPtr(e){
-  const was=pointers.size;
-  pointers.delete(e.pointerId);
-  if(pointers.size<2) pinch0=0;
-  if(was===1 && pointers.size===0 && moved<9){
-    lightMode=(lightMode+1)%4; burst=1;
-    toast(['彩灯：五彩缤纷 ✨','彩灯：满树金光 🌟','彩灯：圣诞红 🔴','彩灯：霓虹派对 🎉'][lightMode],1100);
-  }
-}
-cv.addEventListener('pointerup',endPtr);
-cv.addEventListener('pointercancel',endPtr);
-cv.addEventListener('wheel',e=>{ zoom=Math.max(0.5,Math.min(3.0, zoom-e.deltaY*0.001)); },{passive:true});
-
-// ---- 按钮/雪/礼物 ----
-const gifts=['🎁 你抽到了：一整年好运气！','🎁 你抽到了：暴富 💰','🎁 你抽到了：吃嘛嘛香 🍗','🎁 你抽到了：平安顺遂 🍀'];
-$('#btnGift').onclick=()=>toast(gifts[Math.floor(Math.random()*gifts.length)],2200);
-$('#btnSpin').onclick=function(){ autoSpin=!autoSpin; this.textContent=autoSpin?'⏸ 暂停自转':'▶️ 继续自转'; };
-let snowOn=true;
-const snows=[];
-function mkSpan(){
-  const s=document.createElement('span'); s.className='snow';
-  s.textContent=['❄','❅','✻'][Math.floor(Math.random()*3)];
-  s.style.left=Math.random()*100+'vw';
-  s.style.fontSize=(8+Math.random()*13)+'px';
-  s.style.animationDuration=(5+Math.random()*7)+'s';
-  s.style.animationDelay=(-Math.random()*8)+'s';
-  s.style.opacity=0.25+Math.random()*0.6;
-  document.body.appendChild(s); snows.push(s);
-}
-for(let i=0;i<35;i++) mkSpan();
-$('#btnSnow').onclick=()=>{ snowOn=!snowOn;
-  snows.forEach(s=>s.style.display=snowOn?'':'none');
-  toast(snowOn?'❄️ 下雪啦':'雪停了',1000); };
-
-// ---- 渲染 ----
-function drawQuad(){
-  gl.bindBuffer(gl.ARRAY_BUFFER,bQuad);
-  const loc=gl.getAttribLocation(pQuad,'aP');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-  gl.drawArrays(gl.TRIANGLES,0,3);
-}
-function setPts(){
-  const bind=(name,buf,size)=>{ const l=gl.getAttribLocation(pPoint,name);
-    gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.enableVertexAttribArray(l);
-    gl.vertexAttribPointer(l,size,gl.FLOAT,false,0,0); };
-  bind('aPos',bPos,3); bind('aColor',bCol,3); bind('aInfo',bInfo,3); bind('aSize',bSiz,1);
-}
-
-let t0=performance.now();
-function frame(now){
-  const t=(now-t0)/1000;
-  if(autoSpin && pointers.size===0) rotY+=0.004;
-  if(burst>0.01) burst*=0.93; else burst=0;
-
-  // --- 1. 场景到 FBO ---
-  gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFB);
-  gl.viewport(0,0,cv.width,cv.height);
-  gl.disable(gl.BLEND);
-  gl.useProgram(pQuad);
-  gl.uniform1f(Q.uMode,0); gl.activeTexture(gl.TEXTURE0);
-  drawQuad();
-
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE);
-  gl.useProgram(pPoint);
-  gl.uniform1f(U.uRotY,rotY); gl.uniform1f(U.uRotX,rotX);
-  gl.uniform1f(U.uZoom,zoom); gl.uniform1f(U.uTime,t);
-  gl.uniform1f(U.uMode,lightMode); gl.uniform1f(U.uBurst,burst);
-  gl.uniform1f(U.uPointScale,pointScale);
-  gl.uniform1f(U.uK,K); gl.uniform1f(U.uInvA,H/W);
-  setPts();
-  // 光晕层（大而暗）
-  gl.uniform1f(U.uHalo,3.6); gl.uniform1f(U.uGlow,0.0025);
-  gl.drawArrays(gl.POINTS,0,N);
-  // 核心层
-  gl.uniform1f(U.uHalo,1.0); gl.uniform1f(U.uGlow,1.0);
-  gl.drawArrays(gl.POINTS,0,N);
-  gl.disable(gl.BLEND);
-
-  // --- 2. 模糊两遍（半分辨率）---
-  gl.useProgram(pQuad);
-  gl.uniform1f(Q.uMode,1);
-  gl.uniform2f(Q.uTexel,1/BW,1/BH);
-  gl.activeTexture(gl.TEXTURE0);
-
-  gl.bindFramebuffer(gl.FRAMEBUFFER,fboA); gl.viewport(0,0,BW,BH);
-  gl.bindTexture(gl.TEXTURE_2D,sceneTex); gl.uniform1i(Q.uTex0,0);
-  gl.uniform2f(Q.uDir,1,0); drawQuad();
-
-  gl.bindFramebuffer(gl.FRAMEBUFFER,fboB); gl.viewport(0,0,BW,BH);
-  gl.bindTexture(gl.TEXTURE_2D,blurA); gl.uniform2f(Q.uDir,0,1); drawQuad();
-
-  // --- 3. 合成到屏幕 ---
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  const fb=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  gl.viewport(0,0,cv.width,cv.height);
-  gl.uniform1f(Q.uMode,2);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,sceneTex); gl.uniform1i(Q.uTex0,0);
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,blurB); gl.uniform1i(Q.uTex1,1);
-  drawQuad();
+  return {fb,tex,w,h};
+}
+let sceneT=null,blurA=null,blurB=null,cw=0,ch=0;
+function resize(){
+  const dpr=Math.min(window.devicePixelRatio||1,isMobile?1.75:2);
+  const w=Math.max(1,Math.round(cv.clientWidth*dpr)),h=Math.max(1,Math.round(cv.clientHeight*dpr));
+  if(w===cw&&h===ch) return;
+  cw=w;ch=h;cv.width=w;cv.height=h;
+  [sceneT,blurA,blurB].forEach(t=>{if(t){gl.deleteFramebuffer(t.fb);gl.deleteTexture(t.tex);}});
+  sceneT=makeTarget(w,h);
+  blurA=makeTarget(Math.max(1,w>>1),Math.max(1,h>>1));
+  blurB=makeTarget(Math.max(1,w>>1),Math.max(1,h>>1));
+}
+
+function bindQuad(){
+  gl.disable(gl.BLEND);
+  Object.values(pLoc).forEach(l=>{if(l>=0)gl.disableVertexAttribArray(l);});
+  gl.useProgram(quadProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER,qBuf);
+  gl.enableVertexAttribArray(qLoc.aQuad);
+  gl.vertexAttribPointer(qLoc.aQuad,2,gl.FLOAT,false,0,0);
+}
+function bindPart(){
+  gl.useProgram(partProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER,pBuf);
+  const map=[[pLoc.aPos,3,0],[pLoc.aScat,3,12],[pLoc.aColor,3,24],
+             [pLoc.aSize,1,36],[pLoc.aType,1,40],[pLoc.aPhase,1,44],[pLoc.aRand,1,48]];
+  map.forEach(([l,n,off])=>{if(l>=0){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,STRIDE*4,off);}});
+}
+function drawQuad(mode,texA,texB,dir,time,aspect,exposure){
+  bindQuad();
+  gl.uniform1i(qUni.uMode,mode);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D,texA);
+  gl.uniform1i(qUni.uTex,0);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D,texB||texA);
+  gl.uniform1i(qUni.uTexB,1);
+  gl.uniform2f(qUni.uDir,dir[0],dir[1]);
+  gl.uniform1f(qUni.uTime,time);
+  gl.uniform1f(qUni.uAspect,aspect);
+  gl.uniform1f(qUni.uExposure,exposure);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
+
+let rotY=0,rotX=0.06,zoom=1,lightMode=0;
+const startT=performance.now();
+let lastT=startT;
+const ALPHA_K=0.11,EXPOSURE=0.62;
+const CY=0.11;
+
+function frame(now){
+  const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+  const time=(now-startT)/1000;
+  if(pts.size===0&&!document.hidden) rotY+=dt*0.15;
+  resize();
+  const aspect=cw/ch;
+  const K=Math.min(0.71,1.5*aspect);
+  const pointScale=K*ch;
+  const gather=Math.min(time,3.0);
+
+  /* 1 场景 FBO：背景 + 粒子(加法) */
+  gl.bindFramebuffer(gl.FRAMEBUFFER,sceneT.fb);
+  gl.viewport(0,0,cw,ch);
+  gl.disable(gl.DEPTH_TEST);
+  drawQuad(0,sceneT.tex,null,[0,0],time,aspect,EXPOSURE);
+
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE,gl.ONE);
+  bindPart();
+  gl.uniform1f(pUni.uRotX,rotX);
+  gl.uniform1f(pUni.uRotY,rotY);
+  gl.uniform1f(pUni.uZoom,zoom);
+  gl.uniform1f(pUni.uTime,time);
+  gl.uniform1f(pUni.uGather,gather);
+  gl.uniform1f(pUni.uPointScale,pointScale);
+  gl.uniform1f(pUni.uK,K);
+  gl.uniform1f(pUni.uAspect,aspect);
+  gl.uniform1f(pUni.uCY,CY);
+  gl.uniform1i(pUni.uLightMode,lightMode);
+  gl.uniform1f(pUni.uAlphaK,ALPHA_K);
+  gl.uniform1f(pUni.uHalo,3.6);
+  gl.uniform1f(pUni.uGlow,0.035);
+  gl.drawArrays(gl.POINTS,0,idx);
+  gl.uniform1f(pUni.uHalo,1.0);
+  gl.uniform1f(pUni.uGlow,1.0);
+  gl.drawArrays(gl.POINTS,0,idx);
+  gl.disable(gl.BLEND);
+
+  /* 2/3 半分辨率高斯模糊 H/V */
+  gl.bindFramebuffer(gl.FRAMEBUFFER,blurA.fb);
+  gl.viewport(0,0,blurA.w,blurA.h);
+  drawQuad(1,sceneT.tex,null,[1.5/cw,0],time,aspect,EXPOSURE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,blurB.fb);
+  gl.viewport(0,0,blurB.w,blurB.h);
+  drawQuad(1,blurA.tex,null,[0,1.5/ch],time,aspect,EXPOSURE);
+
+  /* 4 合成 */
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.viewport(0,0,cw,ch);
+  drawQuad(2,sceneT.tex,blurB.tex,[0,0],time,aspect,EXPOSURE);
 
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+
+/* ---------- 树的交互：拖动旋转 / 双指缩放 / 点按换灯 ---------- */
+const pts=new Map();
+let pDown=false,moved=0,lastPX=0,lastPY=0,pinchDist=0;
+function dist2pts(){
+  const a=[...pts.values()];
+  return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);
+}
+cv.addEventListener('pointerdown',e=>{
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===1){pDown=true;moved=0;lastPX=e.clientX;lastPY=e.clientY;}
+  else if(pts.size===2){pDown=false;pinchDist=dist2pts();}
+});
+cv.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId))return;
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===1&&pDown){
+    const dx=e.clientX-lastPX,dy=e.clientY-lastPY;
+    rotY+=dx*0.008;
+    rotX=Math.max(-0.4,Math.min(0.5,rotX+dy*0.006));
+    moved+=Math.hypot(dx,dy);
+    lastPX=e.clientX;lastPY=e.clientY;
+  }else if(pts.size===2&&pinchDist>0){
+    const d=dist2pts();
+    zoom=Math.max(0.6,Math.min(3,zoom*(d/pinchDist)));
+    pinchDist=d;
+  }
+});
+function endPt(e){
+  pts.delete(e.pointerId);
+  if(pts.size<2)pinchDist=0;
+  if(pts.size===0){
+    if(pDown&&moved<8) lightMode=(lightMode+1)%3;
+    pDown=false;
+  }
+}
+cv.addEventListener('pointerup',endPt);
+cv.addEventListener('pointercancel',endPt);
+cv.addEventListener('wheel',e=>{
+  e.preventDefault();
+  zoom=Math.max(0.6,Math.min(3,zoom*(e.deltaY<0?1.08:0.92)));
+},{passive:false});
+
+if(gl){ requestAnimationFrame(frame); }
+
+/* ================= 礼物盒交互：点一下聚焦，往下拉拖走 ================= */
+const gift=document.getElementById('gift');
+let state='idle';
+let dx=0,dy=0,sc=1;
+let gDown=false,gDownX=0,gDownY=0,gMoved=0;
+let dragging=false,dragStartY=0;
+
+function focusGift(){
+  if(state!=='idle') return;
+  const r=gift.getBoundingClientRect();
+  const vw=window.innerWidth,vh=window.innerHeight;
+  sc=Math.min(2.7,(vw*.8)/r.width,(vh*.45)/r.height);
+  dx=vw/2-(r.left+r.width/2);
+  dy=vh*.44-(r.top+r.height/2);
+  gift.style.transform=`translate(${dx}px,${dy}px) scale(${sc})`;
+  state='focus';
+  document.body.classList.add('focused');
+}
+gift.addEventListener('pointerdown',e=>{
+  if(state==='gone')return;
+  e.stopPropagation();
+  gDown=true;gMoved=0;gDownX=e.clientX;gDownY=e.clientY;
+  if(state==='focus'){
+    dragging=true;dragStartY=e.clientY;
+    gift.classList.add('dragging');
+    try{gift.setPointerCapture(e.pointerId)}catch(_){}
+  }
+});
+gift.addEventListener('pointermove',e=>{
+  if(!gDown)return;
+  gMoved=Math.max(gMoved,Math.hypot(e.clientX-gDownX,e.clientY-gDownY));
+  if(dragging){
+    const t=dy+(e.clientY-dragStartY);
+    gift.style.transform=`translate(${dx}px,${t}px) scale(${sc})`;
+  }
+});
+function endGift(){
+  if(!gDown)return;
+  gDown=false;
+  if(dragging){
+    dragging=false;
+    gift.classList.remove('dragging');
+    const pulled=parseFloat((gift.style.transform.match(/translate\([^,]+,\s*(-?[\d.]+)px/)||[0,dy])[1])-dy;
+    if(pulled>110){
+      state='gone';
+      document.body.classList.remove('focused');
+      gift.style.transform=`translate(${dx}px,${dy+window.innerHeight*1.25}px) scale(${sc}) rotate(8deg)`;
+      setTimeout(()=>{gift.style.display='none'},800);
+    }else{
+      gift.style.transform=`translate(${dx}px,${dy}px) scale(${sc})`;
+    }
+    return;
+  }
+  if(gMoved<10&&state==='idle')focusGift();
+}
+gift.addEventListener('pointerup',endGift);
+gift.addEventListener('pointercancel',()=>{gDown=false;dragging=false;gift.classList.remove('dragging')});
+window.addEventListener('pointerup',endGift);
 </script>
 </body>
 </html>
